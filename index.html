@@ -1,155 +1,186 @@
-<!DOCTYPE html><html lang="id">
+<!DOCTYPE html>
+<html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <title>Almara Sosiometri System</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
-    h1 { text-align: center; }
-    section { margin-bottom: 30px; }
-    table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-    table, th, td { border: 1px solid #444; }
-    th, td { padding: 6px; text-align: center; }
-    input, textarea, button { margin: 5px 0; padding: 6px; }
-  </style>
+<meta charset="UTF-8">
+<title>Almara Sosiometri System</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 20px;
+}
+h1 {
+  text-align: center;
+}
+section {
+  border: 1px solid #ccc;
+  padding: 15px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+}
+input, textarea, button {
+  margin: 5px 0;
+  padding: 6px;
+  width: 100%;
+}
+button {
+  background: #2e86de;
+  color: white;
+  border: none;
+  border-radius: 5px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th, td {
+  border: 1px solid #aaa;
+  padding: 6px;
+  text-align: center;
+}
+.bar {
+  background: #2ecc71;
+  height: 15px;
+}
+.lingkaran span {
+  display: inline-block;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #f1c40f;
+  text-align: center;
+  line-height: 60px;
+  margin: 6px;
+}
+</style>
 </head>
-<body><h1>Almara Sosiometri System</h1><section>
-  <h3>1. Data Kelas & Pertanyaan</h3>
-  <input id="kelas" placeholder="Nama Kelas" />
-  <textarea id="pertanyaan" placeholder="Pertanyaan sosiometri"></textarea>
-</section><section>
-  <h3>2. Daftar Siswa</h3>
-  <textarea id="siswa" placeholder="Format: 1-Andi, 2-Budi, 3-Siti"></textarea>
-  <button onclick="loadSiswa()">Simpan Daftar Siswa</button>
-</section><section>
-  <h3>3. Input Pilihan Siswa</h3>
-  <input id="pemilih" placeholder="No Absen Pemilih" />
-  <input id="p1" placeholder="Pilihan 1 (skor 3)" />
-  <input id="p2" placeholder="Pilihan 2 (skor 2)" />
-  <input id="p3" placeholder="Pilihan 3 (skor 1)" />
-  <button onclick="simpanPilihan()">Tambah Data</button>
-</section><section>
-  <h3>4. Lajur Bebas (Kategori Sosial)</h3>
-  <table id="lajur"></table>
-</section><section>
-  <h3>5. Tabel Tabulasi</h3>
-  <table id="tabel"></table>
-</section><section>
-  <h3>6. Diagram Sosiometri (Diagram Batang)</h3>
-  <canvas id="diagram"></canvas>
-</section><section>
-  <h3>7. Sosiogram Lingkaran</h3>
-  <canvas id="lingkaran" width="400" height="400"></canvas>
-</section><section>
-  <h3>8. Kesimpulan Otomatis</h3>
-  <div id="kesimpulan"></div>
-</section><script>
-let dataSiswa = {};
-let skor = {};
-let chart;
 
-function loadSiswa() {
-  dataSiswa = {};
-  skor = {};
-  const input = document.getElementById('siswa').value.split(',');
-  input.forEach(item => {
-    const [no, nama] = item.split('-');
-    dataSiswa[no.trim()] = nama.trim();
-    skor[no.trim()] = 0;
-  });
-  alert('Daftar siswa disimpan');
-}
+<body>
 
-function simpanPilihan() {
-  const p1 = document.getElementById('p1').value;
-  const p2 = document.getElementById('p2').value;
-  const p3 = document.getElementById('p3').value;
+<h1>Almara Sosiometri System</h1>
 
-  if (skor[p1] !== undefined) skor[p1] += 3;
-  if (skor[p2] !== undefined) skor[p2] += 2;
-  if (skor[p3] !== undefined) skor[p3] += 1;
+<section>
+<h3>1. Data Kelas & Pertanyaan</h3>
+<input id="kelas" placeholder="Contoh: X-A">
+<input id="pertanyaan" value="Sebutkan 3 teman yang disukai saat belajar">
+</section>
 
-  tampilkanLajur();
-  tampilkanTabel();
-  tampilkanDiagram();
-  tampilkanLingkaran();
-  tampilkanKesimpulan();
-}
+<section>
+<h3>2. Daftar Siswa (10–50 siswa)</h3>
+<textarea id="daftarSiswa" rows="6" placeholder="1. Andi&#10;2. Budi&#10;3. Citra"></textarea>
+<button onclick="simpanSiswa()">Simpan Daftar Siswa</button>
+<p id="infoSiswa"></p>
+</section>
 
-function tampilkanLajur() {
-  const values = Object.values(skor);
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  let html = '<tr><th>Nama</th><th>Skor</th><th>Kategori</th></tr>';
+<section>
+<h3>3. Input Pilihan Siswa</h3>
+<input id="pemilih" placeholder="Nama Pemilih">
+<input id="p1" placeholder="Pilihan ke-1">
+<input id="p2" placeholder="Pilihan ke-2">
+<input id="p3" placeholder="Pilihan ke-3">
+<button onclick="tambahPilihan()">Tambah Data</button>
+</section>
 
-  for (let no in dataSiswa) {
-    let kategori = 'Sedang';
-    if (skor[no] === max) kategori = 'Populer';
-    else if (skor[no] === min) kategori = 'Terisolir';
-    html += <tr><td>${dataSiswa[no]}</td><td>${skor[no]}</td><td>${kategori}</td></tr>;
+<section>
+<h3>4. Tabel Tabulasi</h3>
+<div id="tabel"></div>
+</section>
+
+<section>
+<h3>5. Lajur Bebas (Kategori Sosial)</h3>
+<div id="lajur"></div>
+</section>
+
+<section>
+<h3>6. Diagram Sosiometri</h3>
+<div id="diagram"></div>
+</section>
+
+<section>
+<h3>7. Sosiogram Lingkaran</h3>
+<div class="lingkaran" id="lingkaran"></div>
+</section>
+
+<section>
+<h3>8. Kesimpulan Otomatis</h3>
+<div id="kesimpulan"></div>
+</section>
+
+<script>
+let siswa = [];
+let pilihan = [];
+let hasil = {};
+
+function simpanSiswa() {
+  siswa = document.getElementById("daftarSiswa").value
+    .split("\n")
+    .map(s => s.replace(/^\d+\.\s*/, "").trim())
+    .filter(s => s !== "");
+
+  if (siswa.length < 10 || siswa.length > 50) {
+    alert("Jumlah siswa harus 10–50");
+    return;
   }
-  document.getElementById('lajur').innerHTML = html;
+
+  hasil = {};
+  siswa.forEach(s => hasil[s] = 0);
+
+  document.getElementById("infoSiswa").innerText =
+    "Jumlah siswa: " + siswa.length;
 }
 
-function tampilkanTabel() {
-  let html = '<tr><th>No</th><th>Nama</th><th>Skor</th></tr>';
-  for (let no in dataSiswa) {
-    html += <tr><td>${no}</td><td>${dataSiswa[no]}</td><td>${skor[no]}</td></tr>;
-  }
-  document.getElementById('tabel').innerHTML = html;
-}
+function tambahPilihan() {
+  let p1 = document.getElementById("p1").value;
+  let p2 = document.getElementById("p2").value;
+  let p3 = document.getElementById("p3").value;
 
-function tampilkanDiagram() {
-  const ctx = document.getElementById('diagram');
-  if (chart) chart.destroy();
-  chart = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: Object.values(dataSiswa),
-      datasets: [{ label: 'Skor Sosiometri', data: Object.values(skor) }]
+  [p1, p2, p3].forEach((p, i) => {
+    if (hasil[p] !== undefined) {
+      hasil[p] += (3 - i);
     }
   });
+
+  tampilkanSemua();
 }
 
-function tampilkanLingkaran() {
-  const canvas = document.getElementById('lingkaran');
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 400, 400);
-
-  const centerX = 200;
-  const centerY = 200;
-  const values = Object.values(skor);
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-
-  let i = 0;
-  const total = Object.keys(dataSiswa).length;
-
-  for (let no in dataSiswa) {
-    let radius = 120;
-    if (skor[no] === max) radius = 60;
-    else if (skor[no] === min) radius = 170;
-
-    const angle = (2 * Math.PI / total) * i;
-    const x = centerX + radius * Math.cos(angle);
-    const y = centerY + radius * Math.sin(angle);
-
-    ctx.beginPath();
-    ctx.arc(x, y, 10, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.fillText(dataSiswa[no], x - 10, y - 15);
-    i++;
+function tampilkanSemua() {
+  // Tabel
+  let t = "<table><tr><th>Siswa</th><th>Skor</th></tr>";
+  for (let s in hasil) {
+    t += <tr><td>${s}</td><td>${hasil[s]}</td></tr>;
   }
-}
+  t += "</table>";
+  document.getElementById("tabel").innerHTML = t;
 
-function tampilkanKesimpulan() {
-  let max = Math.max(...Object.values(skor));
-  let populer = [];
-  for (let no in skor) {
-    if (skor[no] === max) populer.push(dataSiswa[no]);
+  // Lajur bebas
+  let l = "";
+  for (let s in hasil) {
+    let k = hasil[s] >= 7 ? "Populer" :
+            hasil[s] >= 3 ? "Sedang" : "Terisolir";
+    l += <p>${s} → ${k}</p>;
   }
-  document.getElementById('kesimpulan').innerHTML =
-    'Berdasarkan hasil sosiometri, siswa dengan tingkat keterpilihan tertinggi adalah: ' + populer.join(', ') + '.';
+  document.getElementById("lajur").innerHTML = l;
+
+  // Diagram
+  let d = "";
+  for (let s in hasil) {
+    d += ${s}<div class="bar" style="width:${hasil[s]*20}px"></div>;
+  }
+  document.getElementById("diagram").innerHTML = d;
+
+  // Lingkaran
+  let c = "";
+  for (let s in hasil) {
+    c += <span>${s}</span>;
+  }
+  document.getElementById("lingkaran").innerHTML = c;
+
+  // Kesimpulan
+  let max = Math.max(...Object.values(hasil));
+  let populer = Object.keys(hasil).filter(s => hasil[s] === max);
+  document.getElementById("kesimpulan").innerText =
+    "Siswa paling populer: " + populer.join(", ");
 }
-</script></body>
+</script>
+
+</body>
 </html>
